@@ -27,7 +27,7 @@
 
 No account, no server, no analytics, no telemetry. After a one-time model download, foni works offline.
 
-| | |
+| What | How foni handles it |
 | --- | --- |
 | **Voice** | Recorded only while the key is down, kept in memory, then discarded. Never written to disk. |
 | **Text** | Pasted into your app, then your clipboard is restored. Marked so clipboard managers skip it. No history, no logs. |
