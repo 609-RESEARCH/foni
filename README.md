@@ -122,33 +122,33 @@ To update: `brew upgrade --cask foni`, or download the new DMG.
 ## How it works
 
 ```mermaid
-flowchart LR
-    subgraph input["Input"]
-        K["⌥ key down / up<br/><i>HotkeyMonitor</i><br/>CGEventTap"]
-        M["Microphone<br/><i>AudioRecorder</i><br/>AVAudioEngine → 16 kHz mono"]
-    end
-
-    subgraph core["On your Mac, in memory"]
-        C{{"DictationController<br/>idle → recording → transcribing"}}
-        T["Speech recognition<br/><i>ParakeetTranscriber</i><br/>Parakeet Ultra · Core ML · Neural Engine"]
-        V["Vocabulary rules<br/><i>TextRules</i>"]
-        P["Clean-up (optional)<br/><i>TextPolisher</i><br/>Apple Foundation Models, on device"]
-        R["Punctuation rules<br/><i>TextRules</i>"]
-    end
-
-    subgraph output["Output"]
-        X["Paste into the front app<br/><i>Paster</i><br/>clipboard + ⌘V, then restore"]
-        O["Floating pill<br/><i>Overlay</i>"]
-    end
+flowchart TB
+    K["⌥ key down / up<br/><b>HotkeyMonitor</b> · CGEventTap"]
+    C{{"<b>DictationController</b><br/>idle → recording → transcribing"}}
+    M["Microphone, only while the key is down<br/><b>AudioRecorder</b> · AVAudioEngine → 16 kHz mono, in memory"]
+    T["Speech recognition<br/><b>Transcriber</b> · Parakeet Ultra · Core ML · Neural Engine"]
+    V["Vocabulary rules<br/><b>TextRules</b>"]
+    P["Clean-up, optional<br/><b>TextPolisher</b> · Apple Foundation Models, on device"]
+    R["Punctuation rules<br/><b>TextRules</b>"]
+    X["Insert into the front app<br/><b>Paster</b> · clipboard + ⌘V, then restore"]
+    O["Floating pill<br/><b>Overlay</b>"]
+    HF[("Hugging Face<br/>one-time model download")]
 
     K --> C
     C -- "start / stop" --> M
     M -- "audio samples" --> C
-    C --> T --> V --> P --> R --> X
-    C -. "state, input level" .-> O
+    C -- "on release" --> T
+    T --> V --> P --> R --> X
+    C -. "state and input level" .-> O
+    HF -. "first launch only" .-> T
 
-    HF[("Hugging Face<br/>one-time model download")] -. "first launch only" .-> T
+    classDef local fill:#FF441915,stroke:#FF4419
+    classDef net fill:none,stroke:#888,stroke-dasharray: 4 3
+    class C,M,T,V,P,R,X local
+    class HF net
 ```
+
+Everything in orange happens on your Mac, in memory. The only dashed line to the outside is the one-time model download.
 
 1. **Key down.** A Core Graphics event tap sees the dictation key go down and the controller starts the microphone. A tap shorter than 0.35 s locks recording on (hands-free); a longer hold stops when you release.
 2. **Recording.** `AVAudioEngine` converts the microphone to 16 kHz mono and keeps the samples in memory. The input level drives the waveform in the pill.
