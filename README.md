@@ -36,8 +36,6 @@ No account, no server, no analytics, no telemetry. After a one-time model downlo
 | **Microphone** | On only while you dictate. |
 | **Accessibility** | To detect the dictation key and paste. Other keys are checked only while dictating, to catch <kbd>Esc</kbd>, and never stored. |
 
-Don't take our word for it: the app is about 2,300 lines of [Swift](Sources/foni), and a firewall shows no traffic once the model is downloaded.
-
 ## Install
 
 ```bash
