@@ -65,6 +65,8 @@ With [Homebrew](https://brew.sh):
 brew install --cask 609-research/tap/foni
 ```
 
+Homebrew 7 and later only load casks from taps you trust. If it asks, trust foni's cask once with `brew trust --cask 609-research/tap/foni`, then run the install again.
+
 Or download [foni.dmg](../../releases/latest/download/foni.dmg) and drag foni into Applications. Requires **macOS 26 (Tahoe)** on **Apple Silicon**.
 
 1. On first launch, approve foni in **System Settings → Privacy & Security → Open Anyway**.
