@@ -49,7 +49,7 @@ Or download [foni.dmg](../../releases/latest/download/foni.dmg). Requires macOS 
 2. Allow **Microphone** and **Accessibility** in the welcome window, and let the model download.
 3. Hold <kbd>right ⌥</kbd>, speak, release.
 
-Releases are ad-hoc signed per build, so macOS asks for Accessibility again after an update. That way no other app can borrow foni's permissions.
+Releases are signed with 609 Research's own certificate, so permissions carry over between updates and no other app can claim them. If you installed 0.2.0 or earlier and Accessibility shows as on but foni says it's off, remove foni from the Accessibility list with − and add it again (once).
 
 ## Settings
 

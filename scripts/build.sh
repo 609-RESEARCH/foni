@@ -7,19 +7,25 @@
 # Build products live outside the project folder on purpose: synced folders such as
 # iCloud Drive add extended attributes that codesign rejects.
 #
-# Signing (SIGN_IDENTITY, default "-" = ad-hoc):
-# - FONI_SIGNING=release (used by build-release.sh): a plain ad-hoc signature, identified
-#   by the exact build. macOS asks for Accessibility again after an update, but no other
-#   program can ever claim foni's permissions.
-# - Otherwise (local development): the ad-hoc signature is pinned to the bundle identifier,
-#   so permissions survive rebuilds. Convenient on your own machine, but any program signed
-#   with the same identifier would match it; never ship a build signed this way.
+# Signing: with the "609 Research Code Signing" certificate when it is in your keychain,
+# or another identity named in SIGN_IDENTITY. A certificate gives every build the same
+# identity, so macOS keeps foni's Microphone and Accessibility permissions across updates,
+# and no one without the private key can claim them. Without one the build is ad-hoc
+# signed: it runs, but macOS treats every build as a new app.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD_DIR="${FONI_BUILD_DIR:-$HOME/Library/Caches/foni-build}"
 APP="$BUILD_DIR/foni.app"
-SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+DEFAULT_IDENTITY="609 Research Code Signing"
+if [[ -z "${SIGN_IDENTITY:-}" ]]; then
+    if security find-identity -v -p codesigning | grep -q "\"$DEFAULT_IDENTITY\""; then
+        SIGN_IDENTITY="$DEFAULT_IDENTITY"
+    else
+        SIGN_IDENTITY="-"
+        echo "warning: \"$DEFAULT_IDENTITY\" not found; ad-hoc signing (permissions reset every build)" >&2
+    fi
+fi
 BUNDLE_ID="app.foni.dictation"
 
 swift build --package-path "$ROOT" --scratch-path "$BUILD_DIR/spm" -c release --arch arm64
@@ -36,14 +42,7 @@ xcrun actool --compile "$APP/Contents/Resources" --platform macosx --minimum-dep
     "$ROOT/Resources/Assets.xcassets" >/dev/null
 
 xattr -cr "$APP"
-if [[ "$SIGN_IDENTITY" != "-" ]]; then
-    codesign --force --sign "$SIGN_IDENTITY" --identifier "$BUNDLE_ID" --options runtime "$APP"
-elif [[ "${FONI_SIGNING:-}" == "release" ]]; then
-    codesign --force --sign - --identifier "$BUNDLE_ID" "$APP"
-else
-    codesign --force --sign - --identifier "$BUNDLE_ID" \
-        -r="designated => identifier \"$BUNDLE_ID\"" "$APP"
-fi
+codesign --force --sign "$SIGN_IDENTITY" --identifier "$BUNDLE_ID" --timestamp=none "$APP"
 codesign --verify --strict "$APP"
 echo "Built $APP"
 

@@ -189,7 +189,7 @@ private struct GeneralSettings: View {
                     }
             }
 
-            Section("Permissions") {
+            Section {
                 PermissionRow(
                     title: "Microphone",
                     granted: controller.microphoneGranted,
@@ -200,6 +200,14 @@ private struct GeneralSettings: View {
                     granted: controller.accessibilityGranted,
                     actionTitle: "Open Settings…",
                     action: controller.requestAccessibility)
+            } header: {
+                Text("Permissions")
+            } footer: {
+                if !controller.accessibilityGranted {
+                    Footnote(
+                        "If foni is already switched on under Accessibility but shows as off here, select it in System Settings, remove it with −, then add it again."
+                    )
+                }
             }
 
             Section("Speech Model") {

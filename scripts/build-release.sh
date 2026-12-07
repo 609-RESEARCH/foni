@@ -5,8 +5,9 @@
 #
 # Usage: scripts/build-release.sh
 #
-# Signing: ad-hoc and not notarized unless SIGN_IDENTITY names a Developer ID
-# certificate, so macOS asks people to approve the app on first launch
+# Signing: requires the "609 Research Code Signing" certificate (or SIGN_IDENTITY), so
+# that every release has the same identity and keeps people's permissions on update.
+# The app is not notarized, so macOS asks people to approve it on first launch
 # (System Settings → Privacy & Security → Open Anyway).
 set -euo pipefail
 
@@ -18,7 +19,13 @@ rm -rf "$BUILD" "$DIST"
 mkdir -p "$BUILD" "$DIST"
 
 echo "› Building release (Apple Silicon)…"
-FONI_BUILD_DIR="$BUILD" FONI_SIGNING=release "$ROOT/scripts/build.sh" > "$BUILD/build.log" 2>&1 || {
+IDENTITY="${SIGN_IDENTITY:-609 Research Code Signing}"
+if ! security find-identity -v -p codesigning | grep -q "\"$IDENTITY\""; then
+    echo "No valid \"$IDENTITY\" signing identity in your keychain. Refusing to release:" >&2
+    echo "an ad-hoc build would break everyone's permissions on update." >&2
+    exit 1
+fi
+FONI_BUILD_DIR="$BUILD" SIGN_IDENTITY="$IDENTITY" "$ROOT/scripts/build.sh" > "$BUILD/build.log" 2>&1 || {
     grep -E "error:|failed" "$BUILD/build.log" >&2 || true
     echo "Build failed; full log: $BUILD/build.log" >&2
     exit 1
@@ -26,7 +33,8 @@ FONI_BUILD_DIR="$BUILD" FONI_SIGNING=release "$ROOT/scripts/build.sh" > "$BUILD/
 
 APP="$BUILD/foni.app"
 codesign --verify --deep --strict "$APP"
-echo "› Signed: $(codesign -dv "$APP" 2>&1 | grep -E '^(Signature|Authority)=' | head -1)"
+echo "› Signed: $(codesign -dv "$APP" 2>&1 | grep -E '^Authority=' | head -1)"
+echo "› Requirement: $(codesign -d -r- "$APP" 2>&1 | grep designated)"
 echo "› Architectures: $(lipo -archs "$APP/Contents/MacOS/foni")"
 
 VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Contents/Info.plist")

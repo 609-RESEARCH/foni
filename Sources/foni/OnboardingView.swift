@@ -41,7 +41,9 @@ struct OnboardingView: View {
                     .accessibility,
                     symbol: "keyboard.fill",
                     title: "Accessibility",
-                    detail: "Notices the dictation key and types the text into the app you’re using.",
+                    detail: controller.accessibilityGranted
+                        ? "Notices the dictation key and types the text into the app you’re using."
+                        : "Notices the dictation key and types the text into the app you’re using. If foni is already switched on, select it, remove it with −, then add it again.",
                     done: controller.accessibilityGranted
                 ) {
                     Button("Open Settings…", action: controller.requestAccessibility)
