@@ -33,7 +33,7 @@ FONI_BUILD_DIR="$BUILD" SIGN_IDENTITY="$IDENTITY" "$ROOT/scripts/build.sh" > "$B
 
 APP="$BUILD/foni.app"
 codesign --verify --deep --strict "$APP"
-echo "› Signed: $(codesign -dv "$APP" 2>&1 | grep -E '^Authority=' | head -1)"
+echo "› Signed: $(codesign -dvv "$APP" 2>&1 | grep -E '^Authority=' | head -1)"
 echo "› Requirement: $(codesign -d -r- "$APP" 2>&1 | grep designated)"
 echo "› Architectures: $(lipo -archs "$APP/Contents/MacOS/foni")"
 
