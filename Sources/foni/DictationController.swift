@@ -43,6 +43,7 @@ final class DictationController {
     @ObservationIgnored private let transcriber: any Transcriber = ParakeetTranscriber()
     @ObservationIgnored let polisher: any TextPolisher = AppleTextPolisher()
     @ObservationIgnored private var pressedAt: Date?
+    @ObservationIgnored private var targetCategory: AppCategory = .other
     @ObservationIgnored private var triggerHeld = false
     @ObservationIgnored private var peakLevel: Float = 0
     @ObservationIgnored private var permissionTimer: Timer?
@@ -177,6 +178,9 @@ final class DictationController {
         if Preferences.cleanUpEnabled {
             polisher.prewarm()  // load the clean-up model while the user is still speaking
         }
+        // The app being dictated into decides the writing style. The pill never takes focus,
+        // so this is still the frontmost app when the text is inserted.
+        targetCategory = AppCategory.of(bundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
         notice = nil
         pressedAt = Date()
         isLocked = false
@@ -193,6 +197,7 @@ final class DictationController {
 
     private func finishRecording() {
         let samples = recorder.stop()
+        let category = targetCategory
         isLocked = false
         let duration = Double(samples.count) / AudioRecorder.sampleRate
         // Skip clips that are too short or silent; the model would only invent text.
@@ -204,7 +209,7 @@ final class DictationController {
         Task {
             do {
                 let transcript = try await transcriber.transcribe(samples)
-                var text = await TextPipeline.process(transcript, polisher: polisher)
+                var text = await TextPipeline.process(transcript, polisher: polisher, category: category)
                 phase = .idle
                 guard !text.isEmpty else { return }
                 if Preferences.appendSpace { text += " " }

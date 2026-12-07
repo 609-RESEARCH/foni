@@ -20,8 +20,6 @@ struct VocabularyEntry: Codable, Identifiable, Equatable {
 enum TextRules {
     struct PunctuationOptions {
         var frenchTypography = false
-        var omitFinalPeriod = false
-        var lowercaseStart = false
     }
 
     // MARK: Vocabulary
@@ -70,20 +68,6 @@ enum TextRules {
         if options.frenchTypography, NLLanguageRecognizer.dominantLanguage(for: text) == .french {
             text = frenchTypography(text)
         }
-        if options.omitFinalPeriod, text.hasSuffix("."), !text.hasSuffix("..") {
-            // Only for a single sentence, as in a chat message.
-            let body = text.dropLast()
-            if !body.contains(where: { ".!?…".contains($0) }) {
-                text = String(body)
-            }
-        }
-        if options.lowercaseStart, let first = text.first, first.isUppercase {
-            // Leave acronyms and words like "iPhone" or "GitHub" alone.
-            let firstWord = text.prefix { !$0.isWhitespace }
-            if !firstWord.dropFirst().contains(where: \.isUppercase) {
-                text = first.lowercased() + text.dropFirst()
-            }
-        }
         return text
     }
 
@@ -106,7 +90,8 @@ enum TextRules {
 
 /// Everything that happens to a transcript before it is inserted.
 enum TextPipeline {
-    static func process(_ transcript: String, polisher: any TextPolisher) async -> String {
+    /// - Parameter category: the kind of app the text goes into, which picks the writing style.
+    static func process(_ transcript: String, polisher: any TextPolisher, category: AppCategory) async -> String {
         let vocabulary = Preferences.vocabulary
         var text = TextRules.applyVocabulary(vocabulary, to: transcript)
         if Preferences.cleanUpEnabled {
@@ -116,6 +101,8 @@ enum TextPipeline {
             // The model may reintroduce a mis-hearing or change a word's casing.
             text = TextRules.applyVocabulary(vocabulary, to: text)
         }
+        // Style before French typography, so its spacing applies to the final punctuation.
+        text = TextRules.applyStyle(Preferences.style(for: category), to: text)
         return TextRules.applyPunctuation(Preferences.punctuation, to: text)
     }
 }

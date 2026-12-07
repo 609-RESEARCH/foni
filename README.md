@@ -20,8 +20,9 @@
 - **Hold** <kbd>right ⌥</kbd> to dictate, or **tap** it for hands-free. <kbd>Esc</kbd> cancels.
 - **French, English** and 23 other European languages, detected automatically.
 - **Fast:** 6 s of speech transcribed in about 0.1 s on the Neural Engine.
+- **Writing styles per app:** Formal, Casual, Very casual or Excited, picked automatically for messages, work chat, email and everything else.
 - **Optional clean-up** of fillers and grammar with Apple Intelligence, on device.
-- **Vocabulary** for names and jargon, and exact **punctuation rules**.
+- **Vocabulary** for names and jargon.
 
 ## Privacy
 
@@ -63,7 +64,7 @@ Releases are ad-hoc signed per build, so macOS asks for Accessibility again afte
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/settings-style-dark.png">
-        <img src="assets/screenshots/settings-style-light.png" alt="Style settings: clean-up, style instructions and punctuation rules">
+        <img src="assets/screenshots/settings-style-light.png" alt="Style settings: a writing style for personal messages, work messages, email and other apps, with a preview of each">
       </picture>
     </td>
   </tr>

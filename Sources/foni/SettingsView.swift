@@ -239,37 +239,20 @@ private struct StyleSettings: View {
     @AppStorage(PreferenceKey.cleanUpEnabled) private var cleanUpEnabled = false
     @AppStorage(PreferenceKey.customInstructions) private var customInstructions = ""
     @AppStorage(PreferenceKey.frenchTypography) private var frenchTypography = false
-    @AppStorage(PreferenceKey.omitFinalPeriod) private var omitFinalPeriod = false
-    @AppStorage(PreferenceKey.lowercaseStart) private var lowercaseStart = false
 
     var body: some View {
         let unavailableReason = controller.polisher.unavailableReason
 
         Form {
             Section {
-                Toggle(isOn: $cleanUpEnabled) {
-                    Text("Clean up dictation")
-                    Text(
-                        unavailableReason
-                            ?? "Removes filler words and repetitions, and fixes grammar and punctuation with Apple Intelligence, on this Mac. Adds a short delay before the text appears."
-                    )
+                ForEach(AppCategory.allCases) { category in
+                    StyleRow(category: category)
                 }
-                .disabled(unavailableReason != nil)
-            }
-
-            Section {
-                TextField(
-                    "Instructions", text: $customInstructions,
-                    prompt: Text("For example: Use British spelling."), axis: .vertical
-                )
-                .lineLimit(3...6)
-                .labelsHidden()
-                .disabled(!cleanUpEnabled || unavailableReason != nil)
             } header: {
-                Text("Style Instructions")
+                Text("Writing Style")
             } footer: {
                 Footnote(
-                    "Optional guidance for clean-up. The on-device model follows short, simple instructions best, and not every time. For exact results, use the options below."
+                    "foni picks the style from the app you’re dictating into. Styles are applied exactly, every time, in every language."
                 )
             }
 
@@ -278,18 +261,88 @@ private struct StyleSettings: View {
                     Text("French typography")
                     Text("Spaces before ; : ! ? and « quotation marks », for text dictated in French.")
                 }
-                Toggle(isOn: $omitFinalPeriod) {
-                    Text("No full stop after a single sentence")
-                    Text("As in a chat message.")
+            }
+
+            Section {
+                Toggle(isOn: $cleanUpEnabled) {
+                    Text("Clean up dictation")
+                    Text(
+                        unavailableReason
+                            ?? "Removes filler words and repetitions, and fixes grammar with Apple Intelligence, on this Mac. Adds a short delay before the text appears."
+                    )
                 }
-                Toggle("Start with a lowercase letter", isOn: $lowercaseStart)
+                .disabled(unavailableReason != nil)
+
+                TextField(
+                    "Instructions", text: $customInstructions,
+                    prompt: Text("Extra instructions, for example: Use British spelling."), axis: .vertical
+                )
+                .lineLimit(2...5)
+                .labelsHidden()
+                .disabled(!cleanUpEnabled || unavailableReason != nil)
             } header: {
-                Text("Punctuation")
+                Text("Clean-up")
             } footer: {
-                Footnote("Applied exactly, every time, with or without clean-up.")
+                Footnote(
+                    "The on-device model follows short, simple instructions best, and not every time. Capitals and punctuation are set by the writing style above."
+                )
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// One app category: its style picker, and a preview of a sample sentence in that style.
+private struct StyleRow: View {
+    let category: AppCategory
+    @AppStorage private var style: WritingStyle
+
+    init(category: AppCategory) {
+        self.category = category
+        _style = AppStorage(wrappedValue: .formal, PreferenceKey.style(for: category))
+    }
+
+    private var tint: Color {
+        switch category {
+        case .personal: .green
+        case .work: .purple
+        case .email: .blue
+        case .other: .gray
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                SymbolTile(systemName: category.symbol, color: tint, size: 22)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(category.title)
+                    Text(category.examples)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 12)
+                Picker(category.title, selection: $style) {
+                    ForEach(WritingStyle.allCases) { style in
+                        Text(style.title).tag(style)
+                    }
+                }
+                .labelsHidden()
+                .fixedSize()
+                .help(style.detail)
+            }
+            Text(TextRules.applyStyle(style, to: category.sample))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(.fill.quaternary, in: .rect(cornerRadius: 8, style: .continuous))
+                .padding(.leading, 32)
+                .contentTransition(.opacity)
+                .animation(Motion.standard, value: style)
+                .accessibilityLabel("Example: \(TextRules.applyStyle(style, to: category.sample))")
+        }
+        .padding(.vertical, 2)
     }
 }
 

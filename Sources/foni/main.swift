@@ -35,7 +35,11 @@ if let flagIndex = CommandLine.arguments.firstIndex(of: "--transcribe"),
     Task {
         Preferences.registerDefaults()
         let started = Date()
-        print(await TextPipeline.process(transcript, polisher: AppleTextPolisher()))
+        // `--app <category>` (personal, work, email or other) picks the style to apply.
+        let category = CommandLine.arguments.firstIndex(of: "--app")
+            .flatMap { CommandLine.arguments.count > $0 + 1 ? AppCategory(rawValue: CommandLine.arguments[$0 + 1]) : nil }
+            ?? .other
+        print(await TextPipeline.process(transcript, polisher: AppleTextPolisher(), category: category))
         FileHandle.standardError.write(
             Data(String(format: "[processed in %.2fs]\n", Date().timeIntervalSince(started)).utf8))
         exit(0)

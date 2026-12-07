@@ -60,8 +60,7 @@ enum PreferenceKey {
     static let cleanUpEnabled = "cleanUpEnabled"
     static let customInstructions = "customInstructions"
     static let frenchTypography = "frenchTypography"
-    static let omitFinalPeriod = "omitFinalPeriod"
-    static let lowercaseStart = "lowercaseStart"
+    static func style(for category: AppCategory) -> String { "style.\(category.rawValue)" }
     static let vocabulary = "vocabulary"
 }
 
@@ -99,9 +98,11 @@ enum Preferences {
 
     static var punctuation: TextRules.PunctuationOptions {
         TextRules.PunctuationOptions(
-            frenchTypography: defaults.bool(forKey: PreferenceKey.frenchTypography),
-            omitFinalPeriod: defaults.bool(forKey: PreferenceKey.omitFinalPeriod),
-            lowercaseStart: defaults.bool(forKey: PreferenceKey.lowercaseStart))
+            frenchTypography: defaults.bool(forKey: PreferenceKey.frenchTypography))
+    }
+
+    static func style(for category: AppCategory) -> WritingStyle {
+        WritingStyle(rawValue: defaults.string(forKey: PreferenceKey.style(for: category)) ?? "") ?? .formal
     }
 
     static var vocabulary: [VocabularyEntry] {
